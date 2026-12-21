@@ -5,5 +5,6 @@ package com.oncall.model;
  */
 public enum Role {
     CUSTOMER,
-    GARAGE
+    GARAGE,
+    ADMIN
 }
