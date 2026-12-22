@@ -96,4 +96,18 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
+
+  getAdminOverview: () => requestJson('/admin/overview'),
+
+  setGarageAvailability: (garageId, available) =>
+    requestJson(`/admin/garages/${garageId}/availability`, {
+      method: 'PATCH',
+      body: JSON.stringify({ available }),
+    }),
+
+  setMechanicAvailability: (mechanicId, available) =>
+    requestJson(`/admin/mechanics/${mechanicId}/availability`, {
+      method: 'PATCH',
+      body: JSON.stringify({ available }),
+    }),
 };
