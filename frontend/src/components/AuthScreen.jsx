@@ -65,12 +65,6 @@ export default function AuthScreen({ onAuthenticated }) {
     }
   };
 
-  const fillDemo = (email) => {
-    setTab('LOGIN');
-    setError('');
-    setLoginForm({ email, password: 'password123' });
-  };
-
   return (
     <div
       style={{
@@ -145,35 +139,6 @@ export default function AuthScreen({ onAuthenticated }) {
             <button type="submit" className="btn btn-primary" disabled={loading}>
               {loading ? 'Signing in...' : 'Login'}
             </button>
-
-            <div className="item-card" style={{ marginTop: 8 }}>
-              <div className="muted" style={{ marginBottom: 8 }}>
-                <strong>Quick Demo Accounts</strong> (password: <code>password123</code>)
-              </div>
-              <div className="btn-row" style={{ marginTop: 0 }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => fillDemo('customer@oncall.com')}
-                >
-                  Fill Customer Demo
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => fillDemo('garage@oncall.com')}
-                >
-                  Fill Garage Demo
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => fillDemo('admin@oncall.com')}
-                >
-                  Fill Admin Demo
-                </button>
-              </div>
-            </div>
           </form>
         ) : (
           <form onSubmit={handleRegister} className="form-grid">

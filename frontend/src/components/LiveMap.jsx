@@ -5,12 +5,12 @@ function createPinIcon(color, label) {
   return L.divIcon({
     className: 'custom-map-pin',
     html: `<div style="
-      display:flex;align-items:center;gap:6px;
-      background:${color};color:#fff;font-weight:700;font-size:11px;
-      padding:4px 8px;border-radius:999px;border:2px solid #fff;
-      box-shadow:0 3px 10px rgba(0,0,0,0.4);white-space:nowrap;
+      display:inline-flex;align-items:center;gap:6px;width:max-content;
+      background:#0f172a;color:#ffffff;font-weight:700;font-size:12px;line-height:1.2;
+      padding:5px 10px;border-radius:999px;border:2px solid ${color};
+      box-shadow:0 3px 10px rgba(0,0,0,0.45);white-space:nowrap;
       transform:translate(-50%,-50%);
-    ">${label}</div>`,
+    "><span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;"></span><span>${label}</span></div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   });
