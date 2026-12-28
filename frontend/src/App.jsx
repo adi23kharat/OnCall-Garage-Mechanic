@@ -130,20 +130,24 @@ export default function App() {
 
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <div className="tab-group">
-            <button
-              type="button"
-              className={`tab-btn ${mode === 'CUSTOMER' ? 'active' : ''}`}
-              onClick={() => setMode('CUSTOMER')}
-            >
-              Customer Portal
-            </button>
-            <button
-              type="button"
-              className={`tab-btn ${mode === 'GARAGE' ? 'active' : ''}`}
-              onClick={() => setMode('GARAGE')}
-            >
-              Garage & Mechanic Portal
-            </button>
+            {currentUser.role === 'CUSTOMER' && (
+              <button
+                type="button"
+                className={`tab-btn ${mode === 'CUSTOMER' ? 'active' : ''}`}
+                onClick={() => setMode('CUSTOMER')}
+              >
+                Customer Portal
+              </button>
+            )}
+            {currentUser.role === 'GARAGE' && (
+              <button
+                type="button"
+                className={`tab-btn ${mode === 'GARAGE' ? 'active' : ''}`}
+                onClick={() => setMode('GARAGE')}
+              >
+                Garage & Mechanic Portal
+              </button>
+            )}
             {currentUser.role === 'ADMIN' && (
               <button
                 type="button"
@@ -183,9 +187,7 @@ export default function App() {
             allGarages={allGarages}
             selectedGarageId={selectedGarageId}
             onSelectGarageId={setSelectedGarageId}
-            onGaragesUpdated={refreshGarages}
             onInspectRequest={setInspectedRequest}
-            mapPickedLocation={mapPickedLocation}
           />
         )}
 
@@ -201,7 +203,7 @@ export default function App() {
             mapClickHint={
               mode === 'CUSTOMER'
                 ? 'Click map to set Customer Breakdown Location'
-                : 'Click map to pick New Garage Coordinates'
+                : 'Live map of garages, customer & mechanic locations'
             }
           />
         </section>
