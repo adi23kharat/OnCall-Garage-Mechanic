@@ -1,13 +1,13 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
     name: oncall-garage-mechanic
 
   datasource:
-    # Automatically creates the MySQL database if it does not exist yet
-    url: jdbc:mysql://localhost:3306/oncall_mechanic_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    # Uses DB_URL in cloud deployments, or falls back to local MySQL
+    url: ${DB_URL:jdbc:mysql://localhost:3306/oncall_mechanic_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD}
@@ -22,6 +22,8 @@ spring:
         format_sql: true
 
 app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*,https://*.vercel.app,https://*.netlify.app}
   auth:
     # Simple secret used to sign login tokens (override via APP_AUTH_SECRET env var in production)
     secret: ${APP_AUTH_SECRET:oncall-garage-college-project-secret-key-2026}
