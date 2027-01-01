@@ -4,9 +4,9 @@ import { api } from '../api/client.js';
 const STATUS_STEPS = ['PENDING', 'ACCEPTED', 'ON_THE_WAY', 'ARRIVED', 'COMPLETED'];
 
 export default function CustomerPortal({
-  currentUser,
   customerLocation,
   onChangeCustomerLocation,
+  allGarages = [],
   nearbyGarages,
   selectedGarageId,
   onSelectGarageId,
@@ -15,19 +15,23 @@ export default function CustomerPortal({
   onActiveRequestChange,
 }) {
   const [form, setForm] = useState({
-    customerName: currentUser?.fullName || 'Rahul Sharma',
-    customerPhone: currentUser?.phone || '9876543210',
+    customerName: '',
+    customerPhone: '',
     vehicleType: 'BIKE',
-    vehicleNumber: 'MH12XY4321',
-    issueDescription: 'Engine stalled mid-road and not starting',
-    customerAddressNote: 'Near highway flyover pillar 8',
+    vehicleNumber: '',
+    issueDescription: '',
+    customerAddressNote: '',
   });
   const [radiusKm, setRadiusKm] = useState(25);
   const [loadingGarages, setLoadingGarages] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const searchNearby = async (lat = customerLocation.lat, lon = customerLocation.lon, vType = form.vehicleType) => {
+  const searchNearby = async (lat = customerLocation?.lat, lon = customerLocation?.lon, vType = form.vehicleType) => {
+    if (lat == null || lon == null) {
+      onNearbyGaragesLoaded([]);
+      return;
+    }
     setError('');
     setLoadingGarages(true);
     try {
@@ -44,8 +48,12 @@ export default function CustomerPortal({
   };
 
   useEffect(() => {
-    searchNearby();
-  }, [customerLocation.lat, customerLocation.lon, form.vehicleType]);
+    if (customerLocation) {
+      searchNearby();
+    } else {
+      onNearbyGaragesLoaded([]);
+    }
+  }, [customerLocation?.lat, customerLocation?.lon, form.vehicleType]);
 
   // Poll active request every 2 seconds so customer sees Mechanic's live location & status updates
   useEffect(() => {
@@ -82,6 +90,10 @@ export default function CustomerPortal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!customerLocation) {
+      setError('Please click on the map or use GPS to set your breakdown location first.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -98,6 +110,19 @@ export default function CustomerPortal({
       setSubmitting(false);
     }
   };
+
+  const distanceByGarageId = new Map(nearbyGarages.map((g) => [g.id, g.distanceKm]));
+  const displayedGarages = allGarages
+    .map((g) => ({
+      ...g,
+      distanceKm: distanceByGarageId.has(g.id) ? distanceByGarageId.get(g.id) : null,
+    }))
+    .sort((a, b) => {
+      if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+      if (a.distanceKm != null) return -1;
+      if (b.distanceKm != null) return 1;
+      return a.id - b.id;
+    });
 
   const handleCancel = async () => {
     if (!activeRequest) return;
@@ -124,7 +149,9 @@ export default function CustomerPortal({
             Use My GPS
           </button>
           <span className="coords-pill" style={{ alignSelf: 'center' }}>
-            {customerLocation.lat}, {customerLocation.lon}
+            {customerLocation
+              ? `${customerLocation.lat}, ${customerLocation.lon}`
+              : 'Not selected yet (click map or Use My GPS)'}
           </span>
         </div>
 
@@ -133,6 +160,7 @@ export default function CustomerPortal({
             <label>Your Name</label>
             <input
               required
+              placeholder="Enter your name"
               value={form.customerName}
               onChange={(e) => setForm({ ...form, customerName: e.target.value })}
             />
@@ -141,6 +169,7 @@ export default function CustomerPortal({
             <label>Phone Number</label>
             <input
               required
+              placeholder="Enter phone number"
               value={form.customerPhone}
               onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
             />
@@ -159,6 +188,7 @@ export default function CustomerPortal({
             <label>Vehicle Number</label>
             <input
               required
+              placeholder="e.g. MH12XY4321"
               value={form.vehicleNumber}
               onChange={(e) => setForm({ ...form, vehicleNumber: e.target.value })}
             />
@@ -168,6 +198,7 @@ export default function CustomerPortal({
             <textarea
               rows={2}
               required
+              placeholder="Describe the breakdown issue"
               value={form.issueDescription}
               onChange={(e) => setForm({ ...form, issueDescription: e.target.value })}
             />
@@ -175,6 +206,7 @@ export default function CustomerPortal({
           <div className="form-full">
             <label>Landmark / Road Note</label>
             <input
+              placeholder="Optional landmark or road note"
               value={form.customerAddressNote}
               onChange={(e) => setForm({ ...form, customerAddressNote: e.target.value })}
             />
@@ -189,7 +221,7 @@ export default function CustomerPortal({
 
       <div className="card">
         <div className="item-header">
-          <h2 style={{ margin: 0 }}>2. Nearby Garages ({nearbyGarages.length})</h2>
+          <h2 style={{ margin: 0 }}>2. All Garages ({displayedGarages.length})</h2>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <select
               style={{ width: 95, padding: '5px 8px' }}
@@ -213,14 +245,11 @@ export default function CustomerPortal({
           </div>
         </div>
 
-        {nearbyGarages.length === 0 ? (
-          <p className="muted">
-            No garages found within {radiusKm} km for {form.vehicleType}. Increase radius or add a garage in the
-            Garage & Mechanic tab near your map pin.
-          </p>
+        {displayedGarages.length === 0 ? (
+          <p className="muted">No garages registered in the database yet.</p>
         ) : (
           <div className="list-stack">
-            {nearbyGarages.map((g) => (
+            {displayedGarages.map((g) => (
               <div
                 key={g.id}
                 className={`item-card ${selectedGarageId === g.id ? 'selected' : ''}`}
@@ -229,7 +258,9 @@ export default function CustomerPortal({
               >
                 <div className="item-header">
                   <strong>{g.name}</strong>
-                  <span className="badge">{g.distanceKm} km away</span>
+                  <span className="badge">
+                    {g.distanceKm != null ? `${g.distanceKm} km away` : g.available ? 'Online' : 'Offline'}
+                  </span>
                 </div>
                 <div className="muted">
                   {g.address} • {g.phone} • Rating {g.rating}

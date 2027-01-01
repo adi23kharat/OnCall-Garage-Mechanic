@@ -12,7 +12,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [mode, setMode] = useState('CUSTOMER'); // 'CUSTOMER' | 'GARAGE' | 'ADMIN'
-  const [customerLocation, setCustomerLocation] = useState(DEFAULT_COORDS);
+  const [customerLocation, setCustomerLocation] = useState(null);
   const [mapPickedLocation, setMapPickedLocation] = useState(DEFAULT_COORDS);
   const [allGarages, setAllGarages] = useState([]);
   const [nearbyGarages, setNearbyGarages] = useState([]);
@@ -72,6 +72,7 @@ export default function App() {
   const handleLogout = () => {
     authStorage.clearToken();
     setCurrentUser(null);
+    setCustomerLocation(null);
     setActiveRequest(null);
     setInspectedRequest(null);
   };
@@ -91,9 +92,11 @@ export default function App() {
   const displayedRequest = mode === 'CUSTOMER' ? activeRequest : inspectedRequest;
 
   const mapCustomerPin =
-    (mode === 'GARAGE' || mode === 'ADMIN') && inspectedRequest
-      ? { lat: inspectedRequest.customerLatitude, lon: inspectedRequest.customerLongitude }
-      : customerLocation;
+    mode === 'CUSTOMER'
+      ? customerLocation
+      : inspectedRequest
+        ? { lat: inspectedRequest.customerLatitude, lon: inspectedRequest.customerLongitude }
+        : null;
 
   const mapMechanicPin = displayedRequest?.mechanic
     ? {
@@ -102,7 +105,15 @@ export default function App() {
       }
     : null;
 
-  const mapGarages = mode === 'CUSTOMER' && nearbyGarages.length > 0 ? nearbyGarages : allGarages;
+  const mapGarages =
+    mode === 'GARAGE'
+      ? allGarages.filter((g) => g.id === selectedGarageId)
+      : allGarages;
+
+  const ownGarage = allGarages.find((g) => g.id === selectedGarageId);
+  const mapCenter =
+    mapCustomerPin ||
+    (mode === 'GARAGE' && ownGarage ? { lat: ownGarage.latitude, lon: ownGarage.longitude } : DEFAULT_COORDS);
 
   const handleMapClick = (coords) => {
     if (mode === 'CUSTOMER') {
@@ -167,9 +178,9 @@ export default function App() {
       <main className="workspace">
         {mode === 'CUSTOMER' ? (
           <CustomerPortal
-            currentUser={currentUser}
             customerLocation={customerLocation}
             onChangeCustomerLocation={setCustomerLocation}
+            allGarages={allGarages}
             nearbyGarages={nearbyGarages}
             selectedGarageId={selectedGarageId}
             onSelectGarageId={setSelectedGarageId}
@@ -193,7 +204,7 @@ export default function App() {
 
         <section className="right-pane">
           <LiveMap
-            center={mapCustomerPin}
+            center={mapCenter}
             customerLocation={mapCustomerPin}
             garages={mapGarages}
             selectedGarageId={selectedGarageId}

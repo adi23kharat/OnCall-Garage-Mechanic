@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 
+const DEFAULT_MAP_CENTER = { lat: 18.5215, lon: 73.8465 };
+
 function createPinIcon(color, label) {
   return L.divIcon({
     className: 'custom-map-pin',
@@ -36,7 +38,8 @@ export default function LiveMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const map = L.map(containerRef.current).setView([center.lat, center.lon], 13);
+    const initialCenter = center || DEFAULT_MAP_CENTER;
+    const map = L.map(containerRef.current).setView([initialCenter.lat, initialCenter.lon], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
