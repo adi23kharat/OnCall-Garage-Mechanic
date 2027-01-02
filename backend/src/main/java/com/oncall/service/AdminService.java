@@ -127,6 +127,10 @@ public class AdminService {
         ProcessAssessment assessment = assessProcessHealth(
                 stalePendingCount, offlineGarages, availableGarages, totalGarages, availableMechanics);
 
+        List<MechanicResponseDto> mechanicDtos = mechanics.stream()
+                .map(MechanicService::toDto)
+                .toList();
+
         List<ServiceRequestResponseDto> recentRequests = requests.stream()
                 .limit(50)
                 .map(ServiceRequestService::toDto)
@@ -148,6 +152,7 @@ public class AdminService {
                 availableMechanics,
                 busyMechanics,
                 garageHealthList,
+                mechanicDtos,
                 recentRequests
         );
     }

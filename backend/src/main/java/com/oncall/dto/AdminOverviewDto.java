@@ -21,6 +21,7 @@ public record AdminOverviewDto(
         long availableMechanics,
         long busyMechanics,
         List<AdminGarageHealthDto> garages,
+        List<MechanicResponseDto> mechanics,
         List<ServiceRequestResponseDto> recentRequests
 ) {
 }

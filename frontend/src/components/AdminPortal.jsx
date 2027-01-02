@@ -30,6 +30,7 @@ export default function AdminPortal({ onGaragesUpdated, onInspectRequest }) {
   const [selectedRequestId, setSelectedRequestId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyGarageId, setBusyGarageId] = useState(null);
+  const [busyMechanicId, setBusyMechanicId] = useState(null);
   const [error, setError] = useState('');
 
   const loadOverview = async () => {
@@ -63,6 +64,22 @@ export default function AdminPortal({ onGaragesUpdated, onInspectRequest }) {
       setError(err.message);
     } finally {
       setBusyGarageId(null);
+    }
+  };
+
+  const handleDeleteMechanic = async (mechanic) => {
+    if (!window.confirm(`Delete mechanic "${mechanic.name}" (${mechanic.garageName}) from the system?`)) {
+      return;
+    }
+    setError('');
+    setBusyMechanicId(mechanic.id);
+    try {
+      await api.deleteMechanic(mechanic.id);
+      await loadOverview();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyMechanicId(null);
     }
   };
 
@@ -196,6 +213,40 @@ export default function AdminPortal({ onGaragesUpdated, onInspectRequest }) {
                 );
               })}
             </div>
+          </div>
+
+          <div className="card">
+            <h2>Mechanics Monitor ({overview.mechanics?.length || 0})</h2>
+            {!overview.mechanics || overview.mechanics.length === 0 ? (
+              <p className="muted">No mechanics registered.</p>
+            ) : (
+              <div className="list-stack">
+                {overview.mechanics.map((m) => (
+                  <div key={m.id} className="item-card">
+                    <div className="item-header">
+                      <div>
+                        <strong>{m.name}</strong>
+                        <div className="muted">
+                          {m.garageName} • {m.phone}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <span className="badge">{m.available ? 'Available' : 'On Job'}</span>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                          disabled={busyMechanicId === m.id}
+                          onClick={() => handleDeleteMechanic(m)}
+                        >
+                          {busyMechanicId === m.id ? 'Removing...' : 'Delete'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="card">

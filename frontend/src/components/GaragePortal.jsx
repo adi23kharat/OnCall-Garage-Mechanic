@@ -136,6 +136,19 @@ export default function GaragePortal({
     }
   };
 
+  const handleDeleteMechanic = async (mechanic) => {
+    if (!window.confirm(`Remove mechanic "${mechanic.name}" from the system?`)) {
+      return;
+    }
+    setError('');
+    try {
+      await api.deleteMechanic(mechanic.id);
+      await loadGarageDashboard(selectedGarageId);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   return (
     <div className="left-pane">
       {error && <div className="alert alert-error">{error}</div>}
@@ -263,7 +276,17 @@ export default function GaragePortal({
             <div key={m.id} className="item-card">
               <div className="item-header">
                 <strong>{m.name}</strong>
-                <span className="badge">{m.available ? 'Available' : 'On Job'}</span>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <span className="badge">{m.available ? 'Available' : 'On Job'}</span>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                    onClick={() => handleDeleteMechanic(m)}
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
               <div className="muted">
                 {m.phone} • GPS: {m.currentLatitude}, {m.currentLongitude}

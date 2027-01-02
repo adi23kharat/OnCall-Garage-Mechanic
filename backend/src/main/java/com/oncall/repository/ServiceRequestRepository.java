@@ -45,4 +45,6 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
         ORDER BY r.createdAt DESC
         """)
     List<ServiceRequest> findAllWithDetails(@Param("status") RequestStatus status);
+
+    List<ServiceRequest> findByMechanicId(Long mechanicId);
 }

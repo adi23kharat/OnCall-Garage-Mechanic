@@ -80,6 +80,11 @@ export const api = {
       body: JSON.stringify({ latitude, longitude }),
     }),
 
+  deleteMechanic: (mechanicId) =>
+    requestJson(`/mechanics/${mechanicId}`, {
+      method: 'DELETE',
+    }),
+
   createServiceRequest: (payload) =>
     requestJson('/requests', { method: 'POST', body: JSON.stringify(payload) }),
 

@@ -1,5 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
 import { api, authStorage } from '../api/client.js';
+
+const DEFAULT_GARAGE_COORDS = { lat: 18.5215, lon: 73.8465 };
+
+function GarageLocationPickerMap({ lat, lon, onPick }) {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerRef = useRef(null);
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    const map = L.map(containerRef.current).setView([lat, lon], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(map);
+
+    const marker = L.circleMarker([lat, lon], {
+      radius: 9,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#2563eb',
+      fillOpacity: 1,
+    }).addTo(map);
+
+    map.on('click', (e) => {
+      onPickRef.current(
+        Number(e.latlng.lat.toFixed(6)),
+        Number(e.latlng.lng.toFixed(6))
+      );
+    });
+
+    mapRef.current = map;
+    markerRef.current = marker;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mapRef.current || !markerRef.current) return;
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      markerRef.current.setLatLng([lat, lon]);
+      mapRef.current.panTo([lat, lon], { animate: true });
+    }
+  }, [lat, lon]);
+
+  return (
+    <div
+      ref={containerRef}
+      style={{
+        height: 200,
+        width: '100%',
+        borderRadius: 10,
+        border: '1px solid var(--border)',
+        overflow: 'hidden',
+      }}
+    />
+  );
+}
 
 export default function AuthScreen({ onAuthenticated }) {
   const [tab, setTab] = useState('LOGIN'); // 'LOGIN' | 'REGISTER'
@@ -12,6 +78,8 @@ export default function AuthScreen({ onAuthenticated }) {
     role: 'CUSTOMER',
     garageName: '',
     garageAddress: '',
+    garageLatitude: DEFAULT_GARAGE_COORDS.lat,
+    garageLongitude: DEFAULT_GARAGE_COORDS.lon,
     supportsBike: true,
     supportsCar: true,
   });
@@ -48,8 +116,8 @@ export default function AuthScreen({ onAuthenticated }) {
           ? {
               garageName: regForm.garageName,
               garageAddress: regForm.garageAddress,
-              garageLatitude: 18.5215,
-              garageLongitude: 73.8465,
+              garageLatitude: Number(regForm.garageLatitude),
+              garageLongitude: Number(regForm.garageLongitude),
               supportsBike: regForm.supportsBike,
               supportsCar: regForm.supportsCar,
             }
@@ -65,6 +133,25 @@ export default function AuthScreen({ onAuthenticated }) {
     }
   };
 
+  const useGarageGps = () => {
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by your browser. Click the map instead.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setRegForm((prev) => ({
+          ...prev,
+          garageLatitude: Number(pos.coords.latitude.toFixed(6)),
+          garageLongitude: Number(pos.coords.longitude.toFixed(6)),
+        }));
+      },
+      () => setError('Location permission denied. Click directly on the map to pick your garage spot.')
+    );
+  };
+
+  const isGarageRegister = tab === 'REGISTER' && regForm.role === 'GARAGE';
+
   return (
     <div
       style={{
@@ -74,7 +161,7 @@ export default function AuthScreen({ onAuthenticated }) {
         padding: 20,
       }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: 460 }}>
+      <div className="card" style={{ width: '100%', maxWidth: isGarageRegister ? 560 : 460 }}>
         <div className="brand" style={{ marginBottom: 16 }}>
           <div className="brand-badge">OC</div>
           <div>
@@ -210,6 +297,46 @@ export default function AuthScreen({ onAuthenticated }) {
                     placeholder="e.g. Main Highway Road"
                     value={regForm.garageAddress}
                     onChange={(e) => setRegForm({ ...regForm, garageAddress: e.target.value })}
+                  />
+                </div>
+                <div className="form-full">
+                  <div className="item-header" style={{ marginBottom: 6 }}>
+                    <label style={{ margin: 0 }}>Select Garage Location (click map or use GPS)</label>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                      onClick={useGarageGps}
+                    >
+                      Use My GPS
+                    </button>
+                  </div>
+                  <GarageLocationPickerMap
+                    lat={Number(regForm.garageLatitude) || DEFAULT_GARAGE_COORDS.lat}
+                    lon={Number(regForm.garageLongitude) || DEFAULT_GARAGE_COORDS.lon}
+                    onPick={(lat, lon) =>
+                      setRegForm((prev) => ({ ...prev, garageLatitude: lat, garageLongitude: lon }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label>Garage Latitude</label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    value={regForm.garageLatitude}
+                    onChange={(e) => setRegForm({ ...regForm, garageLatitude: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label>Garage Longitude</label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    value={regForm.garageLongitude}
+                    onChange={(e) => setRegForm({ ...regForm, garageLongitude: e.target.value })}
                   />
                 </div>
               </>
